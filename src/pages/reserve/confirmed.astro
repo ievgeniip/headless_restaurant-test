@@ -1,0 +1,135 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Reservation Confirmed — Terroir Droit"
+  description="Your experience reservation at Terroir Droit is confirmed."
+>
+  <section class="section section-dark page-hero">
+    <div class="container hero-content">
+      <p class="kicker kicker-light fade-up">See you soon</p>
+      <div class="divider fade-up" style="background:var(--color-border);transition-delay:0.05s"></div>
+      <h1 class="page-title fade-up" style="transition-delay:0.1s">Reservation confirmed.</h1>
+      <p class="page-sub fade-up" style="transition-delay:0.2s">
+        You'll receive a confirmation email shortly. We look forward to welcoming you.
+      </p>
+    </div>
+  </section>
+
+  <section class="section torn-top">
+    <div class="container confirm-body fade-up">
+      <div class="confirm-card">
+        <div class="confirm-icon">
+          <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+        </div>
+        <h2>Merci !</h2>
+        <p class="confirm-msg">
+          Your experience reservation is confirmed and your payment has been received.<br />
+          A confirmation will be sent to your email.
+        </p>
+        <div class="confirm-actions">
+          <a href="/experiences" class="btn-primary">Browse other experiences →</a>
+          <a href="/" class="btn-ghost">Back to home</a>
+        </div>
+      </div>
+
+      <div class="confirm-extras">
+        <div class="extra-item">
+          <span class="extra-icon">📍</span>
+          <div>
+            <strong>Where to find us</strong>
+            <p>14 Rue des Marronniers · 69002 Lyon</p>
+          </div>
+        </div>
+        <div class="extra-item">
+          <span class="extra-icon">📞</span>
+          <div>
+            <strong>Questions?</strong>
+            <p><a href="tel:+33472103855">+33 4 72 10 38 55</a></p>
+          </div>
+        </div>
+        <div class="extra-item">
+          <span class="extra-icon">🕐</span>
+          <div>
+            <strong>Cancellation</strong>
+            <p>Free cancellation up to 24 h before your experience.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .page-hero { padding: calc(var(--nav-height) + 4rem) 0 4rem; }
+  .hero-content { max-width: 680px; }
+  .page-title { font-size: clamp(2.5rem, 6vw, 4rem); margin: 1rem 0; }
+  .page-sub { font-size: 1.05rem; color: rgba(245,237,224,0.65); }
+
+  .confirm-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: start;
+    padding-top: 3rem;
+    padding-bottom: 5rem;
+  }
+
+  .confirm-card {
+    padding: 3rem 2.5rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    text-align: center;
+  }
+  .confirm-icon {
+    color: var(--color-primary);
+    margin-bottom: 1.5rem;
+  }
+  .confirm-icon svg { margin: 0 auto; }
+  .confirm-card h2 { font-size: 2rem; margin-bottom: 1rem; }
+  .confirm-msg {
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+  .confirm-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .confirm-extras {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding-top: 1rem;
+  }
+  .extra-item {
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-start;
+  }
+  .extra-icon { font-size: 1.3rem; line-height: 1.4; flex-shrink: 0; }
+  .extra-item strong {
+    display: block;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.25rem;
+  }
+  .extra-item p {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+  }
+  .extra-item a { color: var(--color-primary); }
+
+  @media (max-width: 800px) {
+    .confirm-body { grid-template-columns: 1fr; gap: 3rem; }
+  }
+</style>

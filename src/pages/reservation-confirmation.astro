@@ -1,0 +1,328 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { reservations } from '@wix/table-reservations';
+
+const reservationId = Astro.url.searchParams.get('reservationId') ?? '';
+const justCancelled = Astro.url.searchParams.get('cancelled') === '1';
+
+interface Reservation {
+  id: string;
+  status: string;
+  revision: string;
+  details: {
+    startDate: string;
+    endDate: string;
+    partySize: number;
+    reservationLocationId: string;
+  };
+  reservee?: {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
+  };
+  createdDate: string;
+}
+
+let res: Reservation | null = null;
+let fetchError = false;
+
+if (reservationId && !justCancelled) {
+  try {
+    const result = await (reservations as any).getReservation(reservationId);
+    res = result.reservation ?? result ?? null;
+  } catch (_) {
+    fetchError = true;
+  }
+}
+
+function formatDateTime(isoStr: string) {
+  try {
+    const d = new Date(isoStr);
+    return {
+      date: d.toLocaleDateString('fr-FR', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+        timeZone: 'Europe/Paris',
+      }),
+      time: d.toLocaleTimeString('fr-FR', {
+        hour: '2-digit', minute: '2-digit', hour12: false,
+        timeZone: 'Europe/Paris',
+      }),
+    };
+  } catch {
+    return { date: isoStr, time: '' };
+  }
+}
+
+const start = res?.details?.startDate ? formatDateTime(String(res.details.startDate)) : null;
+const end = res?.details?.endDate
+  ? new Date(String(res.details.endDate)).toLocaleTimeString('fr-FR', {
+      hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Paris',
+    })
+  : null;
+
+const canCancel = res && ['RESERVED', 'REQUESTED'].includes(res.status);
+
+const statusLabel: Record<string, string> = {
+  RESERVED:  'Confirmed',
+  REQUESTED: 'Pending approval',
+  HELD:      'Held',
+  DECLINED:  'Declined',
+  CANCELED:  'Cancelled',
+  SEATED:    'Seated',
+  NO_SHOW:   'No show',
+};
+---
+
+<Layout
+  title="Reservation Details"
+  description="View and manage your table reservation at Terroir Droit."
+>
+  <section class="section section-dark page-hero">
+    <div class="container">
+      <p class="kicker kicker-light fade-up">Terroir Droit · Lyon 2ème</p>
+      <div class="divider fade-up" style="background:var(--color-border);transition-delay:0.05s"></div>
+      <h1 class="page-title fade-up" style="transition-delay:0.1s">Your reservation.</h1>
+    </div>
+  </section>
+
+  <section class="section torn-top">
+    <div class="container confirm-layout">
+
+      {justCancelled && (
+        <div class="result-card result-cancelled fade-up">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+          <h2>Reservation cancelled.</h2>
+          <p>Your table has been released. We hope to see you another time.</p>
+          <a href="/" class="btn-ghost" style="margin-top:1.5rem">Back to home</a>
+        </div>
+      )}
+
+      {!justCancelled && fetchError && (
+        <div class="result-card result-error fade-up">
+          <h2>Reservation not found.</h2>
+          <p>
+            We couldn't retrieve this reservation. The link may have expired, or the reservation
+            may no longer exist. Please contact us directly.
+          </p>
+          <a href="/contact" class="btn-ghost" style="margin-top:1.5rem">Contact us →</a>
+        </div>
+      )}
+
+      {!justCancelled && !fetchError && !res && !reservationId && (
+        <div class="result-card result-error fade-up">
+          <h2>No reservation ID.</h2>
+          <p>Please use the link from your confirmation email.</p>
+        </div>
+      )}
+
+      {!justCancelled && !fetchError && res && (
+        <>
+          <!-- Status badge + details card -->
+          <div class="confirm-card fade-up">
+            <div class="confirm-header">
+              <div>
+                <p class="kicker">Reservation #{res.id.slice(-8).toUpperCase()}</p>
+                <h2>Table for {res.details.partySize}</h2>
+              </div>
+              <span class:list={['status-badge', `status-${res.status.toLowerCase()}`]}>
+                {statusLabel[res.status] ?? res.status}
+              </span>
+            </div>
+
+            <div class="divider"></div>
+
+            <dl class="detail-grid">
+              {start && (
+                <>
+                  <dt>Date</dt>
+                  <dd style="text-transform:capitalize">{start.date}</dd>
+                  <dt>Time</dt>
+                  <dd>{start.time}{end ? ` – ${end}` : ''}</dd>
+                </>
+              )}
+              <dt>Guests</dt>
+              <dd>{res.details.partySize} {res.details.partySize === 1 ? 'guest' : 'guests'}</dd>
+              <dt>Venue</dt>
+              <dd>Terroir Droit · 14 Rue des Marronniers, 69002 Lyon</dd>
+              {res.reservee?.firstName && (
+                <>
+                  <dt>Name</dt>
+                  <dd>{[res.reservee.firstName, res.reservee.lastName].filter(Boolean).join(' ')}</dd>
+                </>
+              )}
+              {res.reservee?.email && (
+                <>
+                  <dt>Email</dt>
+                  <dd>{res.reservee.email}</dd>
+                </>
+              )}
+            </dl>
+          </div>
+
+          <!-- Actions -->
+          <div class="confirm-actions fade-up" style="transition-delay:0.1s">
+            {canCancel ? (
+              <div class="cancel-section">
+                <h3>Need to cancel?</h3>
+                <p>
+                  Cancellations are free up to 24 hours before your reservation.
+                  This action cannot be undone.
+                </p>
+                <button class="btn-ghost cancel-btn" id="cancel-btn"
+                  data-reservation-id={res.id}
+                  data-revision={res.revision}
+                >
+                  Cancel reservation
+                </button>
+                <p class="cancel-error" id="cancel-error" hidden>
+                  Unable to cancel. Please call us at <a href="tel:+33472103855">+33 4 72 10 38 55</a>.
+                </p>
+              </div>
+            ) : res.status === 'CANCELED' ? (
+              <p class="muted-note">This reservation has been cancelled.</p>
+            ) : null}
+
+            <div class="help-block">
+              <p>Questions about your reservation?</p>
+              <a href="/contact">Contact us →</a>
+              &nbsp;·&nbsp;
+              <a href="tel:+33472103855">+33 4 72 10 38 55</a>
+            </div>
+          </div>
+        </>
+      )}
+
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const btn = document.getElementById('cancel-btn') as HTMLButtonElement | null;
+  const errEl = document.getElementById('cancel-error') as HTMLElement | null;
+
+  btn?.addEventListener('click', async () => {
+    if (!confirm('Are you sure you want to cancel your reservation? This cannot be undone.')) return;
+
+    const reservationId = btn.dataset.reservationId!;
+    const revision = btn.dataset.revision!;
+
+    btn.disabled = true;
+    btn.textContent = 'Cancelling…';
+    if (errEl) errEl.hidden = true;
+
+    try {
+      const res = await fetch('/api/cancel-reservation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reservationId, revision }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? 'server error');
+      }
+      window.location.href = `/reservation-confirmation?reservationId=${reservationId}&cancelled=1`;
+    } catch {
+      if (errEl) errEl.hidden = false;
+      btn.disabled = false;
+      btn.textContent = 'Cancel reservation';
+    }
+  });
+</script>
+
+<style>
+  .page-hero { padding: calc(var(--nav-height) + 4rem) 0 4rem; }
+  .page-title { font-size: clamp(2.5rem, 6vw, 4rem); margin: 1rem 0; }
+
+  .confirm-layout {
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* Result cards (success/error/cancelled) */
+  .result-card {
+    padding: 3rem 2.5rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    text-align: center;
+  }
+  .result-card svg { margin: 0 auto 1.25rem; }
+  .result-card h2 { font-size: 1.75rem; margin-bottom: 0.5rem; }
+  .result-card p { color: var(--color-text-muted); line-height: 1.6; }
+  .result-cancelled svg { stroke: var(--color-text-muted); }
+  .result-error { border-color: var(--color-primary); }
+
+  /* Confirm card */
+  .confirm-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    padding: 2rem 2.5rem;
+  }
+  .confirm-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .confirm-header h2 { font-size: 1.75rem; margin-top: 0.25rem; }
+
+  /* Status badges */
+  .status-badge {
+    display: inline-block;
+    padding: 0.3rem 0.9rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .status-reserved  { background: rgba(91,35,51,0.1);   color: var(--color-primary); }
+  .status-requested { background: rgba(140,58,74,0.1);  color: var(--color-accent); }
+  .status-canceled  { background: rgba(107,90,94,0.1);  color: var(--color-text-muted); }
+  .status-held      { background: rgba(212,197,169,0.3); color: var(--color-text-muted); }
+  .status-seated    { background: rgba(91,35,51,0.1);   color: var(--color-primary); }
+
+  /* Detail grid */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.25rem;
+  }
+  dt {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    padding-top: 0.1rem;
+  }
+  dd { font-size: 0.95rem; line-height: 1.5; }
+
+  /* Actions */
+  .confirm-actions {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    padding: 1.75rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .cancel-section h3 { font-size: 0.95rem; margin-bottom: 0.4rem; }
+  .cancel-section p { font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 1rem; line-height: 1.5; }
+  .cancel-btn { font-size: 0.85rem; padding: 0.6rem 1.5rem; color: var(--color-text-muted); border-color: var(--color-border); }
+  .cancel-btn:hover { color: var(--color-primary); border-color: var(--color-primary); background: transparent; }
+  .cancel-error { font-size: 0.85rem; color: var(--color-primary); }
+  .cancel-error a { text-decoration: underline; }
+
+  .help-block { font-size: 0.85rem; color: var(--color-text-muted); padding-top: 1rem; border-top: 1px solid var(--color-border); }
+  .help-block a { color: var(--color-primary); }
+
+  .muted-note { font-size: 0.875rem; color: var(--color-text-muted); }
+</style>

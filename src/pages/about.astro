@@ -1,0 +1,186 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { items } from '@wix/data';
+
+let story = null;
+try {
+  const { items: rows } = await items.query('origin-story').limit(1).find();
+  story = rows[0] ?? null;
+} catch (_) {}
+---
+
+<Layout
+  title="Our Story"
+  description="How Terroir Droit came to be — a cave born from a deep conviction that wine should express its place, not its maker."
+>
+  <!-- Page hero -->
+  <section class="section section-dark page-hero">
+    <div class="container">
+      <p class="kicker kicker-light fade-up">Who we are</p>
+      <div class="divider fade-up" style="background:var(--color-border);transition-delay:0.05s"></div>
+      <h1 class="page-title fade-up" style="transition-delay:0.1s">Our Story</h1>
+      <p class="page-sub fade-up" style="transition-delay:0.2s">
+        A cave born from conviction.
+      </p>
+    </div>
+  </section>
+
+  <!-- Story content -->
+  <section class="section torn-top">
+    <div class="container story-layout">
+      <div class="story-sidebar fade-up">
+        <div class="story-meta">
+          <div class="story-meta-item">
+            <span class="meta-label">Founded</span>
+            <span class="meta-value">2019</span>
+          </div>
+          <div class="story-meta-item">
+            <span class="meta-label">Location</span>
+            <span class="meta-value">Lyon 2ème</span>
+          </div>
+          <div class="story-meta-item">
+            <span class="meta-label">Ethos</span>
+            <span class="meta-value">Grower wines only</span>
+          </div>
+          <div class="story-meta-item">
+            <span class="meta-label">Selections</span>
+            <span class="meta-value">70+ references</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="story-content fade-up" style="transition-delay:0.1s">
+        {story ? (
+          <>
+            <h2>{story.title ?? story.headline ?? 'The Terroir Droit story'}</h2>
+            <div class="story-body">
+              {story.body ?? story.content ?? story.story ?? story.text ?? (
+                <p>Our story could not be loaded — please visit us in person.</p>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <h2>From cellar to conversation.</h2>
+            <div class="story-body">
+              <p>
+                Terroir Droit began not with a business plan but with a question: why are the wines that move us most — the bottles passed between friends, the ones that make you stop talking and start listening — so hard to find?
+              </p>
+              <p>
+                In 2019, after years working in négociant houses across the Rhône and spending weekends visiting vignerons in their cellars, we opened a small cave in the traboule passageways of Lyon's Presqu'île. Fourteen square metres, a few shelves, and a conviction that wine should express its place, not its maker.
+              </p>
+              <p>
+                Every bottle comes directly from the growers we visit. There are no intermediaries, no brokers, no labels we haven't tasted from barrel. We look for wines made with the minimum intervention the vintage allows: hand harvest, native fermentation, no added sulphites wherever possible.
+              </p>
+              <p>
+                The food is simple because it has to be. A planche of house-cured meats and aged cheese. Good bread. The goal is to remove everything that competes with the wine so the wine can speak clearly.
+              </p>
+              <p>
+                We're small by design. We'll stay that way.
+              </p>
+            </div>
+          </>
+        )}
+
+        <div class="story-producers">
+          <h3>Some of our producers</h3>
+          <ul class="producers-list">
+            <li>Domaine Gramenon — Drôme</li>
+            <li>Château Le Puy — Bordeaux</li>
+            <li>Les Capriades — Loire</li>
+            <li>Bénédicte & Stéphane Tissot — Jura</li>
+            <li>Jean-François Ganevat — Jura</li>
+            <li>Domaine de la Tournelle — Arbois</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Map / visit section -->
+  <section class="section section-surface">
+    <div class="container visit-section">
+      <div class="visit-info fade-up">
+        <p class="kicker">Come visit</p>
+        <div class="divider"></div>
+        <h2>Find us in the traboules.</h2>
+        <address class="visit-address">
+          <p>14 Rue des Marronniers<br />69002 Lyon, France</p>
+          <p><a href="tel:+33472103855">+33 4 72 10 38 55</a></p>
+          <p><a href="mailto:hello@terroirdroit.com">hello@terroirdroit.com</a></p>
+        </address>
+        <div class="visit-hours">
+          <div class="hours-row"><span>Mardi – Samedi</span><span>17h – 00h</span></div>
+          <div class="hours-row muted"><span>Dimanche – Lundi</span><span>Fermé</span></div>
+        </div>
+        <a href="/reserve" class="btn-primary" style="margin-top:1.5rem">Reserve a table →</a>
+      </div>
+      <div class="visit-map fade-up" style="transition-delay:0.15s">
+        <div class="themed-block map-block">
+          <span class="themed-block-label">Lyon 2ème · Presqu'île</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .page-hero {
+    padding: calc(var(--nav-height) + 4rem) 0 4rem;
+  }
+  .page-title {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    margin: 1rem 0;
+  }
+  .page-sub {
+    font-size: 1.1rem;
+    color: rgba(245,237,224,0.65);
+  }
+
+  /* Story layout */
+  .story-layout {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 4rem;
+    align-items: start;
+  }
+
+  .story-meta {
+    position: sticky;
+    top: calc(var(--nav-height) + 2rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .story-meta-item { display: flex; flex-direction: column; gap: 0.2rem; }
+  .meta-label { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-text-muted); }
+  .meta-value { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; }
+
+  .story-content h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 1.5rem; }
+  .story-body { display: flex; flex-direction: column; gap: 1.2rem; font-size: 1.05rem; line-height: 1.8; color: var(--color-text); }
+
+  .story-producers { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--color-border); }
+  .story-producers h3 { font-size: 1rem; margin-bottom: 1rem; }
+  .producers-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+  .producers-list li { font-size: 0.9rem; color: var(--color-text-muted); padding-left: 1rem; border-left: 2px solid var(--color-border); }
+
+  /* Visit section */
+  .visit-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+  .visit-address { font-style: normal; margin: 1.5rem 0; line-height: 1.8; font-size: 0.95rem; }
+  .visit-address a { color: var(--color-primary); }
+  .visit-hours { display: flex; flex-direction: column; gap: 0.5rem; }
+  .hours-row { display: flex; justify-content: space-between; font-size: 0.9rem; max-width: 280px; padding-bottom: 0.5rem; border-bottom: 1px solid var(--color-border); }
+  .hours-row.muted { color: var(--color-text-muted); }
+  .map-block { aspect-ratio: 4/3; }
+
+  @media (max-width: 768px) {
+    .story-layout { grid-template-columns: 1fr; }
+    .story-meta { position: static; flex-direction: row; flex-wrap: wrap; gap: 1rem; }
+    .visit-section { grid-template-columns: 1fr; }
+  }
+</style>

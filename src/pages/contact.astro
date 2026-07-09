@@ -1,0 +1,250 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const confirmed = Astro.url.searchParams.get('sent') === '1';
+---
+
+<Layout
+  title="Contact"
+  description="Get in touch with Terroir Droit — 14 Rue des Marronniers, 69002 Lyon."
+>
+  <!-- Page hero -->
+  <section class="section section-dark page-hero contact-hero">
+    <div class="container">
+      <p class="kicker kicker-light fade-up">We'd love to hear from you</p>
+      <div class="divider fade-up" style="background:var(--color-border);transition-delay:0.05s"></div>
+      <h1 class="page-title fade-up" style="transition-delay:0.1s">Contact</h1>
+    </div>
+  </section>
+
+  <section class="section torn-top">
+    <div class="container contact-layout">
+      <!-- Address block -->
+      <div class="contact-info fade-up">
+        <h2>Come find us.</h2>
+
+        <div class="info-block">
+          <span class="info-label">Address</span>
+          <address>
+            14 Rue des Marronniers<br />
+            69002 Lyon, France
+          </address>
+        </div>
+
+        <div class="info-block">
+          <span class="info-label">Hours</span>
+          <div class="hours-grid">
+            <span>Mardi – Samedi</span><span>17h – 00h</span>
+            <span class="muted">Dimanche – Lundi</span><span class="muted">Fermé</span>
+          </div>
+        </div>
+
+        <div class="info-block">
+          <span class="info-label">Phone</span>
+          <a href="tel:+33472103855">+33 4 72 10 38 55</a>
+        </div>
+
+        <div class="info-block">
+          <span class="info-label">Email</span>
+          <a href="mailto:hello@terroirdroit.com">hello@terroirdroit.com</a>
+        </div>
+
+        <div class="info-block">
+          <span class="info-label">Social</span>
+          <div class="social-links">
+            <a href="https://instagram.com/terroirdroit.lyon" target="_blank" rel="noopener">Instagram</a>
+            <a href="https://twitter.com/terroirdroit" target="_blank" rel="noopener">Twitter / X</a>
+          </div>
+        </div>
+
+        <div class="contact-street-photo" style="margin-top:2rem">
+          <span class="contact-photo-label">Lyon 2ème · Presqu'île</span>
+        </div>
+      </div>
+
+      <!-- Contact form -->
+      <div class="contact-form-wrap fade-up" style="transition-delay:0.12s">
+        {confirmed ? (
+          <div class="form-success">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <h2>Message sent.</h2>
+            <p>We'll get back to you within 24 hours.</p>
+            <a href="/" class="btn-ghost" style="margin-top:1.5rem">Back to home</a>
+          </div>
+        ) : (
+          <>
+            <h2>Send a message.</h2>
+            <p class="form-intro">For private events, press enquiries, or just to say hello.</p>
+            <form id="contact-form" class="contact-form" novalidate>
+              <div class="form-row form-row-2">
+                <div class="field">
+                  <label for="first_name">First name <span aria-hidden="true">*</span></label>
+                  <input type="text" id="first_name" name="first_name" required autocomplete="given-name" />
+                </div>
+                <div class="field">
+                  <label for="last_name">Last name</label>
+                  <input type="text" id="last_name" name="last_name" autocomplete="family-name" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="email">Email address <span aria-hidden="true">*</span></label>
+                <input type="email" id="email" name="email" required autocomplete="email" />
+              </div>
+              <div class="field">
+                <label for="subject">Subject</label>
+                <input type="text" id="subject" name="subject" />
+              </div>
+              <div class="field">
+                <label for="message">Message <span aria-hidden="true">*</span></label>
+                <textarea id="message" name="message" rows="5" required></textarea>
+              </div>
+              <div class="form-footer">
+                <button type="submit" class="btn-primary submit-btn">Send message →</button>
+                <p class="form-error" id="form-error" hidden>Something went wrong. Please try again.</p>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  const errorMsg = document.getElementById('form-error') as HTMLElement | null;
+  const submitBtn = form?.querySelector('.submit-btn') as HTMLButtonElement | null;
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending…';
+    }
+    if (errorMsg) errorMsg.hidden = true;
+
+    const data = Object.fromEntries(new FormData(form));
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error('server error');
+      window.location.href = '/contact?sent=1';
+    } catch {
+      if (errorMsg) errorMsg.hidden = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send message →';
+      }
+    }
+  });
+</script>
+
+<style>
+  .page-hero { padding: calc(var(--nav-height) + 4rem) 0 4rem; }
+  .page-title { font-size: clamp(2.5rem, 6vw, 4.5rem); margin: 1rem 0; }
+
+  .contact-hero {
+    position: relative;
+    background: url('https://images.pexels.com/photos/29692581/pexels-photo-29692581.jpeg?auto=compress&cs=tinysrgb&w=1600') center/cover no-repeat var(--color-dark);
+    overflow: hidden;
+  }
+  .contact-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, rgba(10,5,7,0.88) 50%, rgba(10,5,7,0.5) 100%);
+    pointer-events: none;
+  }
+  .contact-hero > .container { position: relative; z-index: 1; }
+
+  .contact-street-photo {
+    aspect-ratio: 4/3;
+    background: url('https://images.pexels.com/photos/25819917/pexels-photo-25819917.jpeg?auto=compress&cs=tinysrgb&w=800') center/cover no-repeat var(--color-dark);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    padding: 1rem 1.25rem;
+  }
+  .contact-street-photo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10,5,7,0.65) 0%, rgba(10,5,7,0.05) 55%);
+    pointer-events: none;
+  }
+  .contact-photo-label {
+    position: relative;
+    z-index: 1;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(245,237,224,0.5);
+  }
+
+  .contact-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 5rem;
+    align-items: start;
+  }
+
+  .info-block { margin-bottom: 1.75rem; }
+  .info-label {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    margin-bottom: 0.4rem;
+  }
+  address { font-style: normal; line-height: 1.7; }
+  .info-block a { color: var(--color-primary); }
+  .hours-grid { display: grid; grid-template-columns: auto auto; gap: 0.25rem 2rem; font-size: 0.9rem; }
+  .hours-grid .muted { color: var(--color-text-muted); }
+  .social-links { display: flex; gap: 1rem; }
+  .social-links a { color: var(--color-primary); font-size: 0.9rem; }
+
+  /* Form */
+  .form-intro { color: var(--color-text-muted); margin-bottom: 2rem; }
+  .contact-form { display: flex; flex-direction: column; gap: 1.25rem; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  label { font-size: 0.8rem; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-muted); }
+  label span { color: var(--color-primary); }
+  input, textarea {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    color: var(--color-text);
+    transition: border-color 0.15s;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--color-primary); }
+  textarea { resize: vertical; min-height: 120px; }
+  .form-footer { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem; }
+  .form-error { color: var(--color-primary); font-size: 0.85rem; }
+
+  /* Success */
+  .form-success { text-align: center; padding: 3rem 2rem; }
+  .form-success svg { margin: 0 auto 1rem; }
+  .form-success h2 { font-size: 2rem; margin-bottom: 0.75rem; }
+  .form-success p { color: var(--color-text-muted); }
+
+  .contact-form-wrap h2 { margin-bottom: 0.5rem; }
+
+  @media (max-width: 900px) {
+    .contact-layout { grid-template-columns: 1fr; gap: 3rem; }
+    .form-row-2 { grid-template-columns: 1fr; }
+  }
+</style>

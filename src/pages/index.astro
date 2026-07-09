@@ -1,8 +1,849 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
+import { items } from '@wix/data';
+import { experiences } from '@wix/table-reservations';
+
+let wines: any[] = [];
+try {
+  const { items: w } = await items.query('wine-catalog').ascending('_createdDate').limit(3).find();
+  wines = w;
+} catch (_) {}
+
+// Load first 3 experiences for homepage preview
+const CATEGORY_LABELS: Record<string, string> = {
+  'masterclass-naturel': 'Dégustation',
+  'diner-du-producteur': 'Dîner',
+  'duel-aveugle': 'Dégustation',
+  'sortie-beaujolais': 'Sortie Cave',
+  'degustation-privee': 'Privé',
+};
+const PREVIEW_SLUGS = ['masterclass-naturel', 'diner-du-producteur', 'sortie-beaujolais'];
+
+let EXPERIENCES_PREVIEW: any[] = [];
+try {
+  const result = await experiences.queryExperiences().find();
+  const raw = (result.items ?? []) as any[];
+  EXPERIENCES_PREVIEW = PREVIEW_SLUGS
+    .map(slug => raw.find((e) => e.slug === slug))
+    .filter(Boolean)
+    .map((exp) => {
+      const pp = exp.configuration?.paymentPolicy;
+      const price = pp?.paymentPolicyType === 'PER_GUEST'
+        ? `€${parseFloat(pp.perGuestOptions?.price ?? '0').toFixed(0)} / person`
+        : 'Free';
+      return {
+        category: CATEGORY_LABELS[exp.slug ?? ''] ?? 'Experience',
+        title: exp.configuration?.displayInfo?.name ?? '',
+        tagline: exp.configuration?.displayInfo?.shortDescription?.split('.')[0] + '.' ?? '',
+        price,
+        href: `/experiences`,
+      };
+    });
+} catch (_) {}
+
+// Fallback if API unavailable
+if (EXPERIENCES_PREVIEW.length === 0) {
+  EXPERIENCES_PREVIEW = [
+    { category: 'Dégustation', title: 'Masterclass Naturel', tagline: 'Six wines. One theme. Every Saturday 14h.', price: '€35 / person', href: '/experiences' },
+    { category: 'Dîner', title: 'Dîner du Producteur', tagline: 'The winemaker. Their bottles. First Sunday.', price: '€85 / person', href: '/experiences' },
+    { category: 'Sortie Cave', title: 'Sortie Beaujolais', tagline: 'Leave Lyon at 8h. Come back changed.', price: '€120 / person', href: '/experiences' },
+  ];
+}
+
+let events: any[] = [];
+
+const PEXELS = (id: string | number, w = 800) =>
+  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+
+// Per-experience preview photos (in PREVIEW_SLUGS order): tasting, dinner, vineyard
+const PREVIEW_PHOTOS = ['8775400', '6839642', '1270426'];
+// Cycling photos for home wine cards: red wine dark, white wine, rosé
+const WINE_PHOTOS = ['9007297', '20644807', '34400995'];
+
+let testimonials: any[] = [];
+try {
+  const { items: t } = await items.query('testimonials').limit(3).find();
+  testimonials = t;
+} catch (_) {}
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="Home" description="Terroir Droit — natural wine and charcuterie in the heart of Lyon's 2nd arrondissement.">
+
+  <!-- ══════════════════ HERO ═══════════════════════════════ -->
+  <section class="hero section-dark">
+    <div class="hero-bg-accent" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <p class="kicker kicker-light fade-up">Lyon · France · 2019</p>
+      <h1 class="hero-headline fade-up" style="transition-delay:0.08s">
+        Wine<br />without<br /><em>makeup.</em>
+      </h1>
+      <p class="hero-sub fade-up" style="transition-delay:0.18s">
+        Natural wine and charcuterie, nothing else. A cave in the traboule
+        passageways of Lyon's 2nd arrondissement.
+      </p>
+      <div class="hero-ctas fade-up" style="transition-delay:0.28s">
+        <a href="/experiences" class="btn-primary">Explore experiences →</a>
+        <a href="/reserve" class="btn-ghost-light">Reserve a table</a>
+      </div>
+    </div>
+    <div class="hero-footer fade-up" style="transition-delay:0.45s">
+      <a href="/wines" class="hero-footer-link">
+        <span class="hero-footer-label">The Cave →</span>
+        <span class="hero-footer-sub">140+ natural references</span>
+      </a>
+      <div class="hero-footer-divider" aria-hidden="true"></div>
+      <a href="/visit" class="hero-footer-link">
+        <span class="hero-footer-label">Visit →</span>
+        <span class="hero-footer-sub">14 Rue des Marronniers</span>
+      </a>
+      <div class="hero-footer-divider" aria-hidden="true"></div>
+      <a href="/events" class="hero-footer-link">
+        <span class="hero-footer-label">Events →</span>
+        <span class="hero-footer-sub">Tastings every Saturday</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ══════════════════ DISCOVER ══════════════════════════ -->
+  <section class="section discover-section torn-top">
+    <div class="container">
+      <div class="discover-header fade-up">
+        <p class="kicker">Discover</p>
+        <div class="divider"></div>
+        <h2>There is something<br /><em>for everyone.</em></h2>
+      </div>
+      <div class="discover-tiles">
+        <a href="/wines" class="dtile dtile-dark fade-up" style="transition-delay:0.06s">
+          <div class="dtile-num">01</div>
+          <div class="dtile-body">
+            <p class="dtile-eyebrow">140+ références</p>
+            <h3 class="dtile-title">Les Vins</h3>
+            <p class="dtile-desc">Beaujolais, Jura, Loire, Rhône, Géorgie. Pas un seul vin industriel.</p>
+          </div>
+          <span class="dtile-arrow">→</span>
+        </a>
+        <a href="/experiences" class="dtile dtile-light fade-up" style="transition-delay:0.12s">
+          <div class="dtile-num">02</div>
+          <div class="dtile-body">
+            <p class="dtile-eyebrow">5 expériences</p>
+            <h3 class="dtile-title">Les Dégustations</h3>
+            <p class="dtile-desc">Masterclasses, dîners, sorties vignobles. À partir de €35.</p>
+          </div>
+          <span class="dtile-arrow">→</span>
+        </a>
+        <a href="/visit" class="dtile dtile-accent fade-up" style="transition-delay:0.18s">
+          <div class="dtile-num">03</div>
+          <div class="dtile-body">
+            <p class="dtile-eyebrow">Lyon 2ème</p>
+            <h3 class="dtile-title">La Cave</h3>
+            <p class="dtile-desc">Dans les traboules du vieux Lyon. Mardi au samedi, 17h.</p>
+          </div>
+          <span class="dtile-arrow">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ PHILOSOPHY ════════════════════════ -->
+  <section class="section section-surface philosophy">
+    <div class="container philosophy-inner">
+      <div class="philosophy-text fade-up">
+        <p class="kicker">Notre philosophie</p>
+        <div class="divider"></div>
+        <h2>Wine without<br />a safety net.</h2>
+        <p class="body-lg">
+          Every bottle in our cellar comes directly from small-scale growers
+          who work with the land rather than against it. Biodynamic, organic,
+          or simply respectful — the common thread is honesty.
+        </p>
+        <p>
+          We taste everything before it goes on the list. If it doesn't move
+          us, it doesn't move to the shelf. That's not a business model — it's
+          a conviction.
+        </p>
+        <a href="/about" class="btn-ghost" style="margin-top:1.75rem">Our story →</a>
+      </div>
+      <div class="philosophy-visual fade-up" style="transition-delay:0.15s">
+        <div class="philosophy-block">
+          <div class="philo-inner-block">
+            <blockquote class="philo-pull">
+              "We taste everything before it goes on the list."
+            </blockquote>
+            <cite class="philo-cite">— Camille Marchetti, fondatrice</cite>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ FEATURED WINES ════════════════════ -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header fade-up">
+        <p class="kicker">From the cave</p>
+        <div class="divider"></div>
+        <h2>Current Favourites</h2>
+      </div>
+      <div class="wines-grid">
+        {wines.map((wine, i) => (
+          <article class="wine-card fade-up" style={`transition-delay:${i * 0.09}s`}>
+            <div class="wine-card-top">
+              <div class="wine-visual" style={`background-image: url(${PEXELS(WINE_PHOTOS[i % WINE_PHOTOS.length])})`}>
+                <span class="wine-visual-region">{wine.region ?? '—'}</span>
+              </div>
+              <div class="wine-badges-row">
+                {wine.natural && <span class="wine-badge badge-natural">Natural</span>}
+                {wine.organic && <span class="wine-badge badge-organic">Organic</span>}
+              </div>
+            </div>
+            <div class="wine-card-body">
+              <span class="wine-card-sub">{wine.producer ?? ''}</span>
+              <h3 class="wine-card-name">{wine.name}</h3>
+              <p class="wine-card-grape">{wine.grape}{wine.vintage ? ` · ${wine.vintage}` : ''}</p>
+              <p class="wine-card-desc">{wine.description?.substring?.(0, 120)}{(wine.description?.length ?? 0) > 120 ? '…' : ''}</p>
+              <div class="wine-card-footer">
+                {wine.priceGlass && <span class="wine-price-glass">€{wine.priceGlass} glass</span>}
+                <span class="wine-price-bottle">€{wine.priceBottle ?? wine.price ?? '—'} bottle</span>
+              </div>
+            </div>
+          </article>
+        ))}
+        {wines.length === 0 && [
+          { name: 'Morgon "Côte du Py"', producer: 'Domaine Marcel Lapierre', region: 'Beaujolais', grape: 'Gamay · 2022', desc: 'The grand cru of Beaujolais from volcanic basalt soils. Deep cherry, kirsch, a mineral streak.', glass: 9, bottle: 48 },
+          { name: "Pineau d'Aunis Pétillant Naturel", producer: 'Clos du Tue-Boeuf', region: 'Loire', grape: "Pineau d'Aunis · 2023", desc: 'Peppery, rose-pink, barely pink. Earthy, alive, electric. The grape nobody talks about enough.', glass: 10, bottle: 55 },
+          { name: 'Chardonnay "Les Crays"', producer: 'Domaine de la Tournelle', region: 'Jura', grape: 'Chardonnay · 2021', desc: 'Wet stone, green apple, almond skin. Made under light ouillé — no oxidative influence, just terroir.', glass: 11, bottle: 62 },
+        ].map((w, i) => (
+          <article class="wine-card fade-up" style={`transition-delay:${i * 0.09}s`}>
+            <div class="wine-card-top">
+              <div class="wine-visual" style={`background-image: url(${PEXELS(WINE_PHOTOS[i % WINE_PHOTOS.length])})`}><span class="wine-visual-region">{w.region}</span></div>
+              <div class="wine-badges-row"><span class="wine-badge badge-natural">Natural</span></div>
+            </div>
+            <div class="wine-card-body">
+              <span class="wine-card-sub">{w.producer}</span>
+              <h3 class="wine-card-name">{w.name}</h3>
+              <p class="wine-card-grape">{w.grape}</p>
+              <p class="wine-card-desc">{w.desc}</p>
+              <div class="wine-card-footer">
+                <span class="wine-price-glass">€{w.glass} glass</span>
+                <span class="wine-price-bottle">€{w.bottle} bottle</span>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div class="section-cta fade-up">
+        <a href="/wines" class="btn-ghost">See the full cave →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ CHARCUTERIE ═══════════════════════ -->
+  <section class="section section-dark charcuterie">
+    <div class="container charcuterie-inner">
+      <div class="charcuterie-visual fade-up">
+        <div class="charc-block">
+          <p class="charc-block-label">La Planche</p>
+          <p class="charc-block-sub">House-cured · Aged comté · Levain</p>
+        </div>
+      </div>
+      <div class="charcuterie-text fade-up" style="transition-delay:0.12s">
+        <p class="kicker kicker-light">Simple by design</p>
+        <div class="divider"></div>
+        <h2>The board.</h2>
+        <p>
+          One planche per table. House-cured meats, aged comté, local cornichons,
+          levain from the boulangerie two streets over. The food is here to
+          support the wine — not compete with it.
+        </p>
+        <p style="margin-top:1rem;color:rgba(245,237,224,0.5)">
+          No kitchen. No menu. No reservations required for the bar.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ EXPERIENCES PREVIEW ═══════════════ -->
+  <section class="section experiences-preview">
+    <div class="container">
+      <div class="section-header fade-up">
+        <p class="kicker">Beyond the glass</p>
+        <div class="divider"></div>
+        <h2>Les Expériences</h2>
+        <p class="section-intro">
+          Five ways to go deeper — tastings, dinners, day trips, and private events.
+        </p>
+      </div>
+      <div class="exp-preview-grid">
+        {EXPERIENCES_PREVIEW.map((exp, i) => (
+          <a href={exp.href} class="exp-preview-card fade-up" style={`transition-delay:${i * 0.09}s`}>
+            <div class="epc-visual" style={`background-image: url(${PEXELS(PREVIEW_PHOTOS[i] ?? PREVIEW_PHOTOS[0])})`}>
+              <span class="epc-num">0{i + 1}</span>
+            </div>
+            <div class="epc-body">
+              <span class="epc-cat">{exp.category}</span>
+              <h3 class="epc-title">{exp.title}</h3>
+              <p class="epc-tagline">{exp.tagline}</p>
+              <div class="epc-footer">
+                <span class="epc-price">{exp.price}</span>
+                <span class="epc-arrow">→</span>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+      <div class="section-cta fade-up">
+        <a href="/experiences" class="btn-ghost">All 5 experiences →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ UPCOMING EVENTS ═══════════════════ -->
+  {events.length > 0 && (
+    <section class="section section-surface events-section">
+      <div class="container">
+        <div class="section-header fade-up">
+          <p class="kicker">Join us</p>
+          <div class="divider"></div>
+          <h2>Upcoming Tastings</h2>
+        </div>
+        <div class="events-list">
+          {events.map((ev, i) => {
+            const d = ev.scheduling?.config?.startDate ? new Date(ev.scheduling.config.startDate) : null;
+            const month = d?.toLocaleDateString('en-US', { month: 'short' })?.toUpperCase() ?? '';
+            const day = d?.getDate() ?? '';
+            return (
+              <a href="/events" class="event-row fade-up" style={`transition-delay:${i * 0.08}s`}>
+                <div class="event-date-badge">
+                  <span class="edb-month">{month || 'TBC'}</span>
+                  <span class="edb-day">{day}</span>
+                </div>
+                <div class="event-info">
+                  <h3 class="event-title">{ev.title}</h3>
+                  <p class="event-location">{ev.location?.name ?? 'Terroir Droit, Lyon 2ème'}</p>
+                </div>
+                <div class="event-meta">
+                  <span class="event-price">€35</span>
+                  <span class="event-arrow">→</span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+        <div class="section-cta fade-up">
+          <a href="/events" class="btn-ghost">All tastings & events →</a>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- ══════════════════ MAP TEASE ═════════════════════════ -->
+  <section class="section map-tease">
+    <div class="container map-tease-inner">
+      <div class="map-tease-text fade-up">
+        <p class="kicker">Lyon's wine scene</p>
+        <div class="divider"></div>
+        <h2>Find your next<br />natural wine bar.</h2>
+        <p>
+          We've mapped the best natural wine spots around us in Lyon —
+          from cave bars in the 1st to cavistes in the 2nd. Plus a note
+          on Beaujolais, 40 km north.
+        </p>
+        <a href="/visit" class="btn-ghost" style="margin-top:1.75rem">
+          Explore the map →
+        </a>
+      </div>
+      <div class="map-tease-visual fade-up" style="transition-delay:0.12s">
+        <div class="map-tease-block">
+          <div class="mtb-pin mtb-pin-primary"></div>
+          <div class="mtb-pin mtb-pin-sm" style="top:28%;left:55%"></div>
+          <div class="mtb-pin mtb-pin-sm" style="top:45%;left:72%"></div>
+          <div class="mtb-pin mtb-pin-sm" style="top:60%;left:38%"></div>
+          <div class="mtb-pin mtb-pin-sm" style="top:35%;left:25%"></div>
+          <div class="mtb-pin mtb-pin-sm" style="top:70%;left:62%"></div>
+          <p class="mtb-label">Lyon 2ème natural wine scene</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ TESTIMONIALS ══════════════════════ -->
+  {testimonials.length > 0 && (
+    <section class="section section-surface testimonials-section">
+      <div class="container">
+        <div class="section-header fade-up" style="text-align:center">
+          <p class="kicker">What guests say</p>
+          <div class="divider divider-center"></div>
+        </div>
+        <div class="testimonials-grid">
+          {testimonials.map((t, i) => (
+            <blockquote class="testimonial fade-up" style={`transition-delay:${i * 0.1}s`}>
+              <svg class="testimonial-icon" width="24" height="18" viewBox="0 0 24 18" fill="none"><path d="M0 18V10.8C0 7.2 1.2 4.2 3.6 1.8L6 0l1.8 1.8L4.8 4.8C6.8 5.6 8 7.6 8 10v8H0zm13 0V10.8c0-3.6 1.2-6.6 3.6-9L19 0l1.8 1.8-3 3C19.8 5.6 21 7.6 21 10v8h-8z" fill="currentColor" opacity=".15"/></svg>
+              <p class="testimonial-text">{t.quote ?? t.text ?? t.testimonial}</p>
+              <footer class="testimonial-author">
+                <strong>{t.name ?? t.author}</strong>
+                {t.location && <span> · {t.location}</span>}
+              </footer>
+            </blockquote>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- ══════════════════ RESERVE CTA ═══════════════════════ -->
+  <section class="section section-dark reserve-cta">
+    <div class="container reserve-cta-inner fade-up">
+      <p class="kicker kicker-light">Make it a night</p>
+      <div class="divider divider-center" style="background:rgba(245,237,224,0.2)"></div>
+      <h2>Reserve your table.</h2>
+      <p>Tuesday to Saturday, from 17h. Walk-ins welcome at the bar.</p>
+      <div class="reserve-cta-btns">
+        <a href="/reserve" class="btn-primary">Reserve a table →</a>
+        <a href="/contact" class="btn-ghost-light">Get in touch</a>
+      </div>
+    </div>
+  </section>
+
 </Layout>
+
+<style>
+  /* ── Hero ──────────────────────────────────────────────── */
+  .hero {
+    padding: calc(var(--nav-height) + 6rem) 0 0;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    background: url('https://images.pexels.com/photos/774455/pexels-photo-774455.jpeg?auto=compress&cs=tinysrgb&w=1920') center/cover no-repeat var(--color-dark);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgba(10,5,7,0.82) 0%, rgba(10,5,7,0.55) 55%, rgba(91,35,51,0.35) 100%);
+    pointer-events: none;
+  }
+  .hero-bg-accent {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(91,35,51,0.25) 0%, transparent 70%);
+    top: 10%; right: -100px;
+    pointer-events: none;
+  }
+  .hero-inner { flex: 1; max-width: 760px; position: relative; }
+  .hero-headline {
+    font-size: clamp(4rem, 10vw, 8rem);
+    line-height: 0.97;
+    margin: 1rem 0 2rem;
+    letter-spacing: -0.02em;
+  }
+  .hero-headline em { font-style: italic; color: var(--color-border); }
+  .hero-sub {
+    font-size: 1.1rem;
+    max-width: 480px;
+    color: rgba(245,237,224,0.65);
+    margin-bottom: 2.5rem;
+    line-height: 1.7;
+  }
+  .hero-ctas { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 4rem; }
+
+  .hero-footer {
+    display: flex;
+    align-items: stretch;
+    border-top: 1px solid rgba(245,237,224,0.07);
+    margin: 0 -1.5rem;
+    padding: 0 1.5rem;
+  }
+  .hero-footer-link {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1.5rem 0;
+    transition: color 0.15s;
+  }
+  .hero-footer-link:hover { color: var(--color-border); }
+  .hero-footer-label {
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(245,237,224,0.8);
+  }
+  .hero-footer-sub {
+    font-size: 0.78rem;
+    color: rgba(245,237,224,0.35);
+  }
+  .hero-footer-divider {
+    width: 1px;
+    background: rgba(245,237,224,0.07);
+    margin: 1rem 2rem;
+  }
+
+  /* ── Discover tiles ──────────────────────────────────── */
+  .discover-section { background: var(--color-surface); }
+  .discover-header { max-width: 560px; margin-bottom: 3rem; }
+  .discover-header h2 { font-size: clamp(1.75rem, 4vw, 2.75rem); margin-top: 0.5rem; }
+  .discover-header h2 em { font-style: italic; color: var(--color-primary); }
+  .discover-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px;
+    background: var(--color-border);
+    border: 1.5px solid var(--color-border);
+  }
+  .dtile {
+    position: relative;
+    padding: 2.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 280px;
+    text-decoration: none;
+    transition: filter 0.2s;
+    overflow: hidden;
+  }
+  .dtile:hover { filter: brightness(1.05); }
+  .dtile:hover .dtile-arrow { transform: translateX(4px); }
+  .dtile-dark { background: var(--color-dark); color: var(--color-on-dark); }
+  .dtile-light { background: var(--color-background); color: var(--color-text); }
+  .dtile-accent { background: var(--color-primary); color: var(--color-on-dark); }
+  .dtile-num {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    opacity: 0.3;
+  }
+  .dtile-body { flex: 1; }
+  .dtile-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.5;
+    margin-bottom: 0.5rem;
+  }
+  .dtile-title { font-size: 1.6rem; font-weight: 700; margin-bottom: 0.6rem; }
+  .dtile-desc { font-size: 0.875rem; opacity: 0.65; line-height: 1.6; }
+  .dtile-arrow {
+    font-size: 1.25rem;
+    transition: transform 0.2s;
+    opacity: 0.7;
+    margin-top: auto;
+  }
+
+  /* ── Philosophy ──────────────────────────────────────── */
+  .philosophy-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+  .body-lg { font-size: 1.1rem; line-height: 1.7; margin: 1rem 0; }
+  .philosophy-block {
+    background: url('https://images.pexels.com/photos/9007297/pexels-photo-9007297.jpeg?auto=compress&cs=tinysrgb&w=800') center/cover no-repeat var(--color-dark);
+    aspect-ratio: 4/5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .philosophy-block::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(10,5,7,0.55) 0%, rgba(10,5,7,0.7) 100%);
+  }
+  .philo-inner-block { position: relative; text-align: center; }
+  .philo-pull {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+    color: rgba(245,237,224,0.85);
+    line-height: 1.4;
+    margin-bottom: 1.25rem;
+  }
+  .philo-cite {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(245,237,224,0.3);
+    font-style: normal;
+  }
+
+  /* ── Wine grid ───────────────────────────────────────── */
+  .section-header { margin-bottom: 3rem; }
+  .section-intro { margin-top: 0.75rem; color: var(--color-text-muted); max-width: 480px; }
+  .section-cta { margin-top: 3rem; text-align: center; }
+  .wines-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px;
+    background: var(--color-border);
+    border: 1.5px solid var(--color-border);
+  }
+  .wine-card { background: var(--color-surface); }
+  .wine-card-top { position: relative; }
+  .wine-visual {
+    aspect-ratio: 3/2;
+    background: linear-gradient(135deg, var(--color-dark) 0%, var(--color-primary) 100%) center/cover;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: flex-end;
+    padding: 1rem;
+    position: relative;
+  }
+  .wine-visual::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10,5,7,0.7) 0%, rgba(10,5,7,0.1) 70%);
+    pointer-events: none;
+  }
+  .wine-visual-region { position: relative; z-index: 1; }
+  .wine-visual-region {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(245,237,224,0.4);
+  }
+  .wine-badges-row {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: flex;
+    gap: 0.35rem;
+  }
+  .wine-badge {
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.5rem;
+    backdrop-filter: blur(4px);
+  }
+  .badge-natural { background: rgba(91,35,51,0.8); color: rgba(245,237,224,0.9); }
+  .badge-organic { background: rgba(74,101,112,0.8); color: rgba(245,237,224,0.9); }
+
+  .wine-card-body { padding: 1.25rem 1.5rem 1.5rem; }
+  .wine-card-sub { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); }
+  .wine-card-name { font-size: 1.05rem; margin: 0.4rem 0 0.2rem; line-height: 1.25; }
+  .wine-card-grape { font-size: 0.82rem; color: var(--color-text-muted); font-style: italic; margin-bottom: 0.6rem; }
+  .wine-card-desc { font-size: 0.84rem; color: var(--color-text-muted); line-height: 1.55; margin-bottom: 1rem; }
+  .wine-card-footer { display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; border-top: 1px solid var(--color-border); padding-top: 0.75rem; }
+  .wine-price-glass { font-size: 0.82rem; color: var(--color-text-muted); }
+  .wine-price-bottle { font-family: var(--font-display); font-weight: 700; font-size: 1rem; color: var(--color-primary); }
+
+  /* ── Charcuterie ─────────────────────────────────────── */
+  .charcuterie-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+  .charc-block {
+    background: url('https://images.pexels.com/photos/5975609/pexels-photo-5975609.jpeg?auto=compress&cs=tinysrgb&w=900') center/cover no-repeat var(--color-dark);
+    aspect-ratio: 4/3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .charc-block::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(10,5,7,0.45);
+    pointer-events: none;
+  }
+  .charc-block-label {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 2.5rem;
+    color: rgba(245,237,224,0.85);
+    position: relative;
+    z-index: 1;
+  }
+  .charc-block-sub {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(245,237,224,0.55);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── Experiences preview ─────────────────────────────── */
+  .exp-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px;
+    background: var(--color-border);
+    border: 1.5px solid var(--color-border);
+  }
+  .exp-preview-card {
+    background: var(--color-surface);
+    padding: 0;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .exp-preview-card:hover { box-shadow: 0 6px 30px rgba(26,18,20,0.1); transform: translateY(-2px); }
+  .epc-visual {
+    aspect-ratio: 16/9;
+    background: linear-gradient(135deg, var(--color-dark) 0%, var(--color-primary) 100%) center/cover;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 1rem;
+    position: relative;
+  }
+  .epc-visual::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10,5,7,0.6) 0%, rgba(10,5,7,0.05) 70%);
+    pointer-events: none;
+  }
+  .epc-num {
+    font-family: var(--font-display);
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: rgba(245,237,224,0.15);
+    line-height: 1;
+    position: relative;
+    z-index: 1;
+  }
+  .epc-body { padding: 1.25rem 1.5rem 1.5rem; flex: 1; display: flex; flex-direction: column; }
+  .epc-cat { font-size: 0.68rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-primary); }
+  .epc-title { font-size: 1.1rem; margin: 0.35rem 0 0.2rem; }
+  .epc-tagline { font-size: 0.85rem; color: var(--color-text-muted); line-height: 1.55; flex: 1; }
+  .epc-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border); }
+  .epc-price { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; color: var(--color-primary); }
+  .epc-arrow { font-size: 1rem; color: var(--color-text-muted); transition: transform 0.15s; }
+  .exp-preview-card:hover .epc-arrow { transform: translateX(4px); color: var(--color-primary); }
+
+  /* ── Events ──────────────────────────────────────────── */
+  .events-section { background: var(--color-surface); }
+  .events-list { display: flex; flex-direction: column; }
+  .event-row {
+    display: grid;
+    grid-template-columns: 72px 1fr auto;
+    gap: 1.75rem;
+    align-items: center;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+    transition: color 0.15s;
+  }
+  .event-row:first-child { border-top: 1px solid var(--color-border); }
+  .event-row:hover { color: var(--color-primary); }
+  .event-date-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--color-primary);
+    color: var(--color-on-dark);
+    padding: 0.5rem;
+    min-width: 60px;
+  }
+  .edb-month { font-size: 0.65rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; }
+  .edb-day { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; line-height: 1; }
+  .event-title { font-size: 1.05rem; margin-bottom: 0.25rem; }
+  .event-location { font-size: 0.8rem; color: var(--color-text-muted); }
+  .event-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+  .event-price { font-family: var(--font-display); font-weight: 700; font-size: 1rem; color: var(--color-primary); }
+  .event-arrow { font-size: 1.2rem; color: var(--color-text-muted); }
+
+  /* ── Map tease ───────────────────────────────────────── */
+  .map-tease { background: var(--color-background); }
+  .map-tease-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+  .map-tease-text h2 { font-size: clamp(1.75rem, 4vw, 2.75rem); margin: 0.5rem 0 1rem; }
+  .map-tease-text p { color: var(--color-text-muted); line-height: 1.7; }
+
+  .map-tease-block {
+    aspect-ratio: 4/3;
+    background: #EAE0D4;
+    border: 1.5px solid var(--color-border);
+    position: relative;
+    overflow: hidden;
+  }
+  .map-tease-block::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(212,197,169,0.4) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(0deg, rgba(212,197,169,0.4) 1px, transparent 1px) 0 0 / 40px 40px;
+  }
+  .mtb-pin {
+    position: absolute;
+    top: 50%; left: 45%;
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    transform: translate(-50%,-50%);
+  }
+  .mtb-pin-primary { width: 16px; height: 16px; background: #5B2333; }
+  .mtb-pin-sm { width: 10px; height: 10px; background: #7A6040; }
+  .mtb-label {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  /* ── Testimonials ────────────────────────────────────── */
+  .testimonials-section { background: var(--color-surface); }
+  .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; background: var(--color-border); border: 1.5px solid var(--color-border); margin-top: 2rem; }
+  .testimonial { padding: 2.25rem; background: var(--color-background); display: flex; flex-direction: column; gap: 0; }
+  .testimonial-icon { color: var(--color-primary); margin-bottom: 1rem; }
+  .testimonial-text { font-family: var(--font-display); font-style: italic; font-size: 1rem; line-height: 1.6; color: var(--color-text); flex: 1; margin-bottom: 1.25rem; }
+  .testimonial-author { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text-muted); }
+  .testimonial-author strong { color: var(--color-text); }
+
+  /* ── Reserve CTA ─────────────────────────────────────── */
+  .reserve-cta { text-align: center; }
+  .reserve-cta-inner { max-width: 600px; margin: 0 auto; }
+  .reserve-cta h2 { font-size: clamp(2.25rem, 5vw, 3.75rem); margin: 1rem 0 0.75rem; }
+  .reserve-cta p { color: rgba(245,237,224,0.55); margin-bottom: 2.25rem; }
+  .reserve-cta-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+  @media (max-width: 1100px) {
+    .discover-tiles { grid-template-columns: 1fr; }
+    .map-tease-inner { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 900px) {
+    .hero-footer { flex-wrap: wrap; }
+    .hero-footer-divider { display: none; }
+    .hero-footer-link { min-width: 50%; }
+    .philosophy-inner, .charcuterie-inner { grid-template-columns: 1fr; gap: 3rem; }
+    .wines-grid, .exp-preview-grid, .testimonials-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .event-row { grid-template-columns: 60px 1fr; }
+    .event-meta { display: none; }
+  }
+</style>

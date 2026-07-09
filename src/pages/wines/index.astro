@@ -1,0 +1,294 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { items } from '@wix/data';
+
+let wines = [];
+try {
+  const { items: w } = await items.query('wine-catalog').ascending('name').limit(100).find();
+  wines = w;
+} catch (_) {}
+
+const PEXELS = (id: string | number, w = 700) =>
+  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+
+const STYLE_PHOTOS: Record<string, string> = {
+  'Red':        '9007297',
+  'White':      '20644807',
+  'Orange':     '10423636',
+  'Rosé':       '34400995',
+  'Pétillant':  '8775400',
+  'Sparkling':  '8775158',
+};
+const CYCLE_PHOTOS = ['774455', '6839642', '9007297', '20644807', '34400995', '5975609'];
+
+// Collect unique filter values
+const regions = [...new Set(wines.map((w: any) => w.region).filter(Boolean))].sort();
+const grapes = [...new Set(wines.map((w: any) => w.grape).filter(Boolean))].sort();
+const styles = [...new Set(wines.map((w: any) => w.style).filter(Boolean))].sort();
+---
+
+<Layout
+  title="The Cave"
+  description="Our natural wine selection — 70+ references from small growers across France. Biodynamic, organic, sulphite-free."
+>
+  <!-- Hero -->
+  <section class="section section-dark page-hero wines-hero">
+    <div class="container">
+      <p class="kicker kicker-light fade-up">70+ references</p>
+      <div class="divider fade-up" style="background:var(--color-border);transition-delay:0.05s"></div>
+      <h1 class="page-title fade-up" style="transition-delay:0.1s">The Cave.</h1>
+      <p class="page-sub fade-up" style="transition-delay:0.2s">
+        Grower wines only. Every bottle tasted, every producer visited.
+      </p>
+    </div>
+  </section>
+
+  <!-- Cellar photo strip -->
+  <div class="cellar-strip" aria-hidden="true">
+    <div class="cellar-panel cellar-panel-1"></div>
+    <div class="cellar-panel cellar-panel-2"></div>
+    <div class="cellar-panel cellar-panel-3"></div>
+  </div>
+
+  <!-- Filter bar -->
+  <section class="filters-section torn-top section-surface">
+    <div class="container">
+      <div class="filters" id="wine-filters">
+        <button class="filter-btn active" data-filter="all">All wines</button>
+        {regions.length > 0 && regions.map((r: string) => (
+          <button class="filter-btn" data-filter={`region:${r}`}>{r}</button>
+        ))}
+        {styles.length > 0 && styles.map((s: string) => (
+          <button class="filter-btn" data-filter={`style:${s}`}>{s}</button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Wine grid -->
+  <section class="section">
+    <div class="container">
+      {wines.length === 0 ? (
+        <p class="empty-state">Our wine list is being updated. Check back soon or visit us at the cave.</p>
+      ) : (
+        <div class="wines-grid" id="wines-grid">
+          {wines.map((wine: any, i: number) => {
+            const photoId = STYLE_PHOTOS[wine.style ?? ''] ?? CYCLE_PHOTOS[i % CYCLE_PHOTOS.length];
+            return (
+            <article
+              class="wine-card fade-up"
+              data-region={wine.region ?? ''}
+              data-grape={wine.grape ?? ''}
+              data-style={wine.style ?? ''}
+            >
+              <div
+                class="wine-card-visual"
+                style={`background: url(${PEXELS(photoId)}) center/cover no-repeat var(--color-dark);`}
+              >
+                <span class="wine-card-region-label">{wine.appellation ?? wine.region ?? ''}</span>
+              </div>
+              <div class="wine-card-body">
+                <div class="wine-card-header">
+                  <div>
+                    <span class="wine-card-region">
+                      {[wine.region, wine.appellation].filter(Boolean).join(' — ')}
+                    </span>
+                    <h3 class="wine-card-name">{wine.name}</h3>
+                    <p class="wine-card-producer">{wine.producer}</p>
+                  </div>
+                  <div class="wine-card-price-wrap">
+                    {wine.priceGlass && <span class="price-glass">€{wine.priceGlass} <small>glass</small></span>}
+                    {wine.priceBottle && <span class="price-bottle">€{wine.priceBottle} <small>btl</small></span>}
+                    {!wine.priceGlass && !wine.priceBottle && wine.price && (
+                      <span class="price-bottle">€{wine.price}</span>
+                    )}
+                  </div>
+                </div>
+                <p class="wine-card-grape">{wine.grape}{wine.style ? ` · ${wine.style}` : ''}</p>
+                {wine.description && (
+                  <p class="wine-card-desc">{wine.description}</p>
+                )}
+                <div class="wine-card-badges">
+                  {wine.natural && <span class="wine-badge">Natural</span>}
+                  {wine.organic && <span class="wine-badge">Organic</span>}
+                  {wine.biodynamic && <span class="wine-badge">Biodynamic</span>}
+                  {wine.sulphitefree && <span class="wine-badge">Sans soufre</span>}
+                </div>
+              </div>
+            </article>
+            );
+          })}
+        </div>
+        <p class="no-match" id="no-match" hidden>No wines match this filter. Try another.</p>
+      )}
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section section-dark reserve-cta wines-cta">
+    <div class="container" style="text-align:center;position:relative;z-index:1">
+      <p class="kicker kicker-light fade-up">Come and explore</p>
+      <h2 class="fade-up" style="font-size:clamp(1.8rem,4vw,3rem);margin:1rem 0;transition-delay:0.1s">
+        Best discovered in person.
+      </h2>
+      <p class="fade-up" style="color:rgba(245,237,224,0.6);margin-bottom:2rem;transition-delay:0.2s">
+        Reserve a table and we'll guide you through the cave.
+      </p>
+      <a href="/reserve" class="btn-primary fade-up" style="transition-delay:0.3s">Reserve a table →</a>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const grid = document.getElementById('wines-grid');
+  const noMatch = document.getElementById('no-match');
+  const filterButtons = document.querySelectorAll('#wine-filters .filter-btn');
+
+  filterButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const filter = (btn as HTMLElement).dataset.filter ?? 'all';
+      let visible = 0;
+
+      grid?.querySelectorAll<HTMLElement>('.wine-card').forEach(card => {
+        const show =
+          filter === 'all' ||
+          (filter.startsWith('region:') && card.dataset.region === filter.slice(7)) ||
+          (filter.startsWith('style:') && card.dataset.style === filter.slice(6)) ||
+          (filter.startsWith('grape:') && card.dataset.grape === filter.slice(6));
+
+        card.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+
+      if (noMatch) noMatch.hidden = visible > 0;
+    });
+  });
+</script>
+
+<style>
+  .page-hero { padding: calc(var(--nav-height) + 4rem) 0 4rem; }
+  .page-title { font-size: clamp(2.5rem, 6vw, 4.5rem); margin: 1rem 0; }
+  .page-sub { font-size: 1.05rem; color: rgba(245,237,224,0.65); }
+
+  /* Hero photo */
+  .wines-hero {
+    position: relative;
+    background: url('https://images.pexels.com/photos/30557566/pexels-photo-30557566.jpeg?auto=compress&cs=tinysrgb&w=1600') center/cover no-repeat var(--color-dark);
+    overflow: hidden;
+  }
+  .wines-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgba(10,5,7,0.88) 0%, rgba(10,5,7,0.5) 100%);
+    pointer-events: none;
+  }
+  .wines-hero > .container { position: relative; z-index: 1; }
+
+  /* Cellar photo strip */
+  .cellar-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr 2fr;
+    height: 220px;
+    overflow: hidden;
+  }
+  .cellar-panel { background-size: cover; background-position: center; }
+  .cellar-panel-1 {
+    background-image: url('https://images.pexels.com/photos/33473538/pexels-photo-33473538.jpeg?auto=compress&cs=tinysrgb&w=600');
+  }
+  .cellar-panel-2 {
+    background-image: url('https://images.pexels.com/photos/774455/pexels-photo-774455.jpeg?auto=compress&cs=tinysrgb&w=600');
+  }
+  .cellar-panel-3 {
+    background-image: url('https://images.pexels.com/photos/5272996/pexels-photo-5272996.jpeg?auto=compress&cs=tinysrgb&w=900');
+  }
+
+  /* CTA photo background */
+  .wines-cta {
+    position: relative;
+    background: url('https://images.pexels.com/photos/5272996/pexels-photo-5272996.jpeg?auto=compress&cs=tinysrgb&w=1400') center/cover no-repeat var(--color-dark);
+  }
+  .wines-cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(10,5,7,0.75);
+    pointer-events: none;
+  }
+
+  /* Filters */
+  .filters-section { padding: 1.5rem 0; }
+  .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 0.4rem 1rem;
+    border: 1.5px solid var(--color-border);
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .filter-btn.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-dark); }
+
+  /* Grid */
+  .wines-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+  .wine-card { background: var(--color-surface); transition: transform 0.2s, box-shadow 0.2s; }
+  .wine-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(26,18,20,0.08); }
+  .wine-card-visual {
+    aspect-ratio: 3/2;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    padding: 0.75rem 1rem;
+  }
+  .wine-card-visual::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10,5,7,0.65) 0%, rgba(10,5,7,0.05) 65%);
+    pointer-events: none;
+  }
+  .wine-card-region-label {
+    position: relative;
+    z-index: 1;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(245,237,224,0.6);
+  }
+  .wine-card-body { padding: 1.25rem; }
+  .wine-card-header { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; margin-bottom: 0.5rem; }
+  .wine-card-region { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-text-muted); display: block; }
+  .wine-card-name { font-size: 1rem; margin: 0.2rem 0; line-height: 1.3; }
+  .wine-card-producer { font-size: 0.82rem; color: var(--color-text-muted); font-style: italic; }
+  .wine-card-price-wrap { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+  .price-glass, .price-bottle { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; color: var(--color-primary); white-space: nowrap; }
+  .price-glass small, .price-bottle small { font-family: var(--font-body); font-weight: 400; font-size: 0.65rem; color: var(--color-text-muted); }
+  .wine-card-grape { font-size: 0.8rem; color: var(--color-text-muted); font-style: italic; margin-bottom: 0.6rem; }
+  .wine-card-desc { font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.55; margin-bottom: 0.75rem; }
+  .wine-card-badges { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .wine-badge { font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.15rem 0.5rem; background: var(--color-border); color: var(--color-text-muted); }
+
+  .empty-state { text-align: center; color: var(--color-text-muted); padding: 4rem 0; }
+  .no-match { text-align: center; color: var(--color-text-muted); margin-top: 3rem; }
+
+  .reserve-cta { padding: 5rem 0; }
+
+  @media (max-width: 600px) {
+    .cellar-strip { grid-template-columns: 1fr; height: 200px; }
+    .cellar-panel:not(.cellar-panel-3) { display: none; }
+  }
+</style>

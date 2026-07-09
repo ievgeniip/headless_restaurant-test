@@ -1,0 +1,511 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { reservationLocations, experiences } from '@wix/table-reservations';
+
+const LOCATION_ID = 'c290292d-c743-424a-8f81-3f7488da26a6';
+
+let partyMin = 1;
+let partyMax = 8;
+let onlineEnabled = false;
+
+try {
+  const { reservationLocations: locs = [] } = await reservationLocations.listReservationLocations();
+  const loc = locs.find((l: any) => l.default) ?? locs[0];
+  if (loc) {
+    partyMin = loc.configuration?.onlineReservations?.partySize?.min ?? 1;
+    partyMax = loc.configuration?.onlineReservations?.partySize?.max ?? 8;
+    onlineEnabled = loc.configuration?.onlineReservations?.onlineReservationsEnabled ?? false;
+  }
+} catch (_) {}
+
+// Pre-select an experience if coming from /experiences
+const experienceId = Astro.url.searchParams.get('experienceId') ?? '';
+let experienceName = '';
+let expPartyMin = partyMin;
+let expPartyMax = partyMax;
+let pricePerGuest = 0;
+
+const EXPERIENCE_PRICES: Record<string, number> = {
+  'masterclass-naturel': 35,
+  'diner-du-producteur': 45,
+  'duel-aveugle': 55,
+  'sortie-beaujolais': 0,
+  'degustation-privee': 0,
+};
+
+if (experienceId) {
+  try {
+    const exp = await experiences.getExperience(experienceId) as any;
+    experienceName = exp.configuration?.displayInfo?.name ?? '';
+    const slug = exp.slug ?? '';
+    pricePerGuest = EXPERIENCE_PRICES[slug] ?? 0;
+    const or = exp.configuration?.onlineReservations;
+    if (or?.partySize?.min) expPartyMin = or.partySize.min;
+    if (or?.maxGuests?.number) expPartyMax = or.maxGuests.number;
+  } catch (_) {}
+}
+
+const confirmed = Astro.url.searchParams.get('confirmed') === '1';
+
+// Earliest bookable date: today + 1 day (give 1h notice minimum)
+const minDate = new Date();
+minDate.setDate(minDate.getDate() + 1);
+const minDateStr = minDate.toISOString().split('T')[0];
+---
+
+<Layout
+  title="Reserve a Table"
+  description="Reserve your table at Terroir Droit — 14 Rue des Marronniers, Lyon 2ème. Open Tuesday to Saturday from 17h."
+>
+  <section class="section section-dark page-hero reserve-hero">
+    <div class="container">
+      <p class="kicker kicker-light fade-up">Make it a night</p>
+      <div class="divider fade-up" style="background:var(--color-border);transition-delay:0.05s"></div>
+      <h1 class="page-title fade-up" style="transition-delay:0.1s">Reserve a table.</h1>
+      <p class="page-sub fade-up" style="transition-delay:0.2s">
+        Tuesday to Saturday · 17h – 00h · Walk-ins always welcome at the bar.
+      </p>
+    </div>
+  </section>
+
+  <section class="section torn-top">
+    <div class="container reserve-layout">
+      <!-- Info sidebar -->
+      <aside class="reserve-info fade-up">
+        <div class="info-card">
+          <h3>Good to know</h3>
+          <ul class="info-list">
+            <li>Tables reserved for 2 hours</li>
+            <li>Party of {partyMin}–{partyMax} guests</li>
+            <li>All dietary requirements welcome</li>
+            <li>Cancellation free up to 24 h before</li>
+            <li>Bar seats always available — no reservation needed</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Opening hours</h3>
+          <div class="hours-grid">
+            <span>Mardi – Samedi</span><span>17h – 00h</span>
+            <span class="muted">Dimanche – Lundi</span><span class="muted">Fermé</span>
+          </div>
+        </div>
+        <div class="info-card">
+          <address>
+            14 Rue des Marronniers<br />69002 Lyon, France
+            <br /><a href="tel:+33472103855">+33 4 72 10 38 55</a>
+          </address>
+        </div>
+        <div class="sidebar-photo" aria-hidden="true">
+          <span class="sidebar-photo-label">Terroir Droit · Lyon 2ème</span>
+        </div>
+      </aside>
+
+      <!-- Main booking UI -->
+      <div class="reserve-main fade-up" style="transition-delay:0.12s">
+        {experienceName && (
+          <div class="experience-banner">
+            <span class="exp-banner-label">Experience</span>
+            <span class="exp-banner-name">{experienceName}</span>
+            {pricePerGuest > 0 && (
+              <span class="exp-banner-price">{pricePerGuest} € / guest</span>
+            )}
+          </div>
+        )}
+        {confirmed ? (
+          <div class="form-success">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" stroke-width="1.5">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            <h2>Reservation confirmed.</h2>
+            <p>You'll receive a confirmation email shortly. À bientôt !</p>
+            <a href="/" class="btn-ghost" style="margin-top:1.5rem">Back to home</a>
+          </div>
+        ) : (
+          <>
+            <!-- Step 1: Date + party size -->
+            <div id="step-1" class="step active">
+              <h2>Pick a date.</h2>
+              <p class="step-hint">We're open Tuesday to Saturday, from 17h.</p>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="date">Date <span aria-hidden="true">*</span></label>
+                  <input type="date" id="date" name="date" required min={minDateStr} />
+                </div>
+                <div class="field">
+                  <label for="party_size">Guests <span aria-hidden="true">*</span></label>
+                  <select id="party_size" name="party_size" required>
+                    {Array.from({ length: expPartyMax - expPartyMin + 1 }, (_, i) => i + expPartyMin).map(n => (
+                      <option value={String(n)}>{n} {n === 1 ? 'guest' : 'guests'}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <button class="btn-primary" id="find-slots-btn">Find available times →</button>
+              <p class="step-error" id="slots-error" hidden>No available times for this date. Try another day.</p>
+            </div>
+
+            <!-- Step 2: Time slot picker -->
+            <div id="step-2" class="step">
+              <button class="back-btn" id="back-to-1">← Change date</button>
+              <h2 id="step-2-heading">Available times</h2>
+              <div class="slots-grid" id="slots-grid"></div>
+              <div class="slots-loading" id="slots-loading" hidden>
+                <div class="loading-dots"><span></span><span></span><span></span></div>
+                <p>Finding available slots…</p>
+              </div>
+            </div>
+
+            <!-- Step 3: Contact details -->
+            <div id="step-3" class="step">
+              <button class="back-btn" id="back-to-2">← Change time</button>
+              <h2>Your details.</h2>
+              <p class="step-hint" id="booking-summary"></p>
+              <form id="reserve-form" novalidate>
+                <input type="hidden" id="selected-start" name="startDate" />
+                <input type="hidden" id="location-id" name="locationId" value={LOCATION_ID} />
+                <input type="hidden" id="party-size-hidden" name="partySize" />
+                {experienceId && (
+                  <>
+                    <input type="hidden" name="experienceId" value={experienceId} />
+                    <input type="hidden" name="experienceName" value={experienceName} />
+                    <input type="hidden" name="pricePerGuest" value={String(pricePerGuest)} />
+                  </>
+                )}
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="first_name">First name <span aria-hidden="true">*</span></label>
+                    <input type="text" id="first_name" name="firstName" required autocomplete="given-name" />
+                  </div>
+                  <div class="field">
+                    <label for="last_name">Last name</label>
+                    <input type="text" id="last_name" name="lastName" autocomplete="family-name" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="phone">Phone <span aria-hidden="true">*</span></label>
+                  <input type="tel" id="phone" name="phone" required autocomplete="tel" />
+                </div>
+                <div class="field">
+                  <label for="email">Email</label>
+                  <input type="email" id="email" name="email" autocomplete="email" />
+                </div>
+                <div class="field">
+                  <label for="notes">Special requests</label>
+                  <textarea id="notes" name="specialRequests" rows="3"></textarea>
+                </div>
+                <div class="form-footer">
+                  <button type="submit" class="btn-primary submit-btn">
+                    {pricePerGuest > 0 ? 'Reserve & Pay →' : 'Confirm reservation →'}
+                  </button>
+                  <p class="step-error" id="reserve-error" hidden>
+                    Something went wrong. Please try again or call us at +33 4 72 10 38 55.
+                  </p>
+                </div>
+              </form>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script define:vars={{ LOCATION_ID }}>
+  // ── Helpers ──────────────────────────────────────────────
+  function show(id) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById(id)?.classList.add('active');
+  }
+
+  function fmt(dateObj) {
+    return dateObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  // ── Step 1 → 2: fetch slots ───────────────────────────────
+  const findBtn = document.getElementById('find-slots-btn');
+  const slotsError = document.getElementById('slots-error');
+
+  findBtn?.addEventListener('click', async () => {
+    const date = document.getElementById('date').value;
+    const partySize = document.getElementById('party_size').value;
+    if (!date || !partySize) {
+      document.getElementById('date')?.reportValidity();
+      return;
+    }
+
+    if (slotsError) slotsError.hidden = true;
+    findBtn.disabled = true;
+    findBtn.textContent = 'Searching…';
+
+    document.getElementById('slots-loading').hidden = false;
+    document.getElementById('slots-grid').innerHTML = '';
+    document.getElementById('step-2-heading').textContent =
+      `Times for ${new Date(date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+    show('step-2');
+
+    try {
+      const res = await fetch(`/api/slots?date=${date}&partySize=${partySize}&locationId=${LOCATION_ID}`);
+      const { slots } = await res.json();
+      document.getElementById('slots-loading').hidden = true;
+
+      if (!slots || slots.length === 0) {
+        show('step-1');
+        if (slotsError) slotsError.hidden = false;
+        return;
+      }
+
+      const grid = document.getElementById('slots-grid');
+      slots.forEach(slot => {
+        const btn = document.createElement('button');
+        btn.className = 'slot-btn';
+        btn.textContent = slot.label;
+        btn.dataset.start = slot.startIso;
+        btn.dataset.label = slot.label;
+        btn.addEventListener('click', () => selectSlot(slot, date, partySize));
+        grid.appendChild(btn);
+      });
+    } catch {
+      document.getElementById('slots-loading').hidden = true;
+      show('step-1');
+      if (slotsError) slotsError.hidden = false;
+    } finally {
+      findBtn.disabled = false;
+      findBtn.textContent = 'Find available times →';
+    }
+  });
+
+  // ── Slot selected → step 3 ───────────────────────────────
+  function selectSlot(slot, date, partySize) {
+    document.getElementById('selected-start').value = slot.startIso;
+    document.getElementById('party-size-hidden').value = partySize;
+    document.getElementById('booking-summary').textContent =
+      `${new Date(date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} at ${slot.label} · ${partySize} guest${partySize > 1 ? 's' : ''}`;
+    show('step-3');
+  }
+
+  // ── Back buttons ─────────────────────────────────────────
+  document.getElementById('back-to-1')?.addEventListener('click', () => show('step-1'));
+  document.getElementById('back-to-2')?.addEventListener('click', () => show('step-2'));
+
+  // ── Step 3: submit reservation ───────────────────────────
+  const form = document.getElementById('reserve-form');
+  const reserveError = document.getElementById('reserve-error');
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+
+    const submitBtn = form.querySelector('.submit-btn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Confirming…';
+    if (reserveError) reserveError.hidden = true;
+
+    const data = Object.fromEntries(new FormData(form));
+    const isPaid = parseFloat(data.pricePerGuest ?? '0') > 0;
+    const originalBtnText = isPaid ? 'Reserve & Pay →' : 'Confirm reservation →';
+    try {
+      const res = await fetch('/api/reserve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? 'server error');
+      if (json.redirect) {
+        submitBtn.textContent = 'Redirecting to payment…';
+        window.location.href = json.redirect;
+      } else {
+        window.location.href = '/reserve?confirmed=1';
+      }
+    } catch {
+      if (reserveError) reserveError.hidden = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalBtnText;
+    }
+  });
+</script>
+
+<style>
+  .page-hero { padding: calc(var(--nav-height) + 4rem) 0 4rem; }
+  .page-title { font-size: clamp(2.5rem, 6vw, 4.5rem); margin: 1rem 0; }
+  .page-sub { font-size: 1.05rem; color: rgba(245,237,224,0.65); }
+
+  .reserve-hero {
+    position: relative;
+    background: url('https://images.pexels.com/photos/15183169/pexels-photo-15183169.jpeg?auto=compress&cs=tinysrgb&w=1600') center/cover no-repeat var(--color-dark);
+    overflow: hidden;
+  }
+  .reserve-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, rgba(10,5,7,0.88) 40%, rgba(10,5,7,0.5) 100%);
+    pointer-events: none;
+  }
+  .reserve-hero > .container { position: relative; z-index: 1; }
+
+  .sidebar-photo {
+    aspect-ratio: 4/3;
+    background: url('https://images.pexels.com/photos/19766948/pexels-photo-19766948.jpeg?auto=compress&cs=tinysrgb&w=560') center/cover no-repeat var(--color-dark);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    padding: 0.875rem 1rem;
+  }
+  .sidebar-photo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10,5,7,0.6) 0%, rgba(10,5,7,0.05) 50%);
+    pointer-events: none;
+  }
+  .sidebar-photo-label {
+    position: relative;
+    z-index: 1;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(245,237,224,0.45);
+  }
+
+  .reserve-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 5rem;
+    align-items: start;
+  }
+
+  /* Info sidebar */
+  .reserve-info { display: flex; flex-direction: column; gap: 1.25rem; }
+  .info-card {
+    padding: 1.25rem 1.5rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+  }
+  .info-card h3 { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .info-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+  .info-list li { font-size: 0.875rem; color: var(--color-text-muted); padding-left: 1rem; position: relative; }
+  .info-list li::before { content: '–'; position: absolute; left: 0; color: var(--color-primary); }
+  .hours-grid { display: grid; grid-template-columns: auto auto; gap: 0.3rem 1.5rem; font-size: 0.85rem; }
+  .hours-grid .muted { color: var(--color-text-muted); }
+  address { font-style: normal; font-size: 0.875rem; line-height: 1.8; color: var(--color-text-muted); }
+  address a { color: var(--color-primary); }
+
+  /* Experience banner */
+  .experience-banner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.875rem 1.25rem;
+    background: rgba(91,35,51,0.06);
+    border: 1px solid rgba(91,35,51,0.15);
+    margin-bottom: 2rem;
+  }
+  .exp-banner-label {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+    white-space: nowrap;
+  }
+  .exp-banner-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1rem;
+    color: var(--color-primary);
+    flex: 1;
+  }
+  .exp-banner-price {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-primary);
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+
+  /* Steps */
+  .step { display: none; }
+  .step.active { display: block; }
+  .step h2 { margin-bottom: 0.5rem; }
+  .step-hint { color: var(--color-text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+  .step-error { color: var(--color-primary); font-size: 0.85rem; margin-top: 0.75rem; }
+  .back-btn {
+    font-size: 0.8rem; letter-spacing: 0.05em; color: var(--color-text-muted);
+    margin-bottom: 1.5rem; display: block; cursor: pointer;
+    transition: color 0.15s;
+  }
+  .back-btn:hover { color: var(--color-primary); }
+
+  /* Date/party form */
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem; }
+  .field { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.25rem; }
+  .field:last-of-type { margin-bottom: 0; }
+  label { font-size: 0.78rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+  label span { color: var(--color-primary); }
+  input, select, textarea {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    color: var(--color-text);
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--color-primary); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* Slot grid */
+  .slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .slot-btn {
+    padding: 0.75rem 0.5rem;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .slot-btn:hover { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-dark); }
+
+  /* Loading */
+  .slots-loading { text-align: center; padding: 2rem; color: var(--color-text-muted); font-size: 0.9rem; }
+  .loading-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 0.75rem; }
+  .loading-dots span {
+    width: 8px; height: 8px; background: var(--color-border);
+    border-radius: 50%; animation: bounce 1.2s infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Form */
+  #reserve-form { display: flex; flex-direction: column; gap: 0; }
+  #reserve-form .field { margin-bottom: 1.25rem; }
+  .form-footer { margin-top: 0.5rem; }
+
+  /* Success */
+  .form-success { text-align: center; padding: 3rem 2rem; }
+  .form-success svg { margin: 0 auto 1rem; }
+  .form-success h2 { font-size: 2rem; margin-bottom: 0.75rem; }
+  .form-success p { color: var(--color-text-muted); }
+
+  @media (max-width: 900px) {
+    .reserve-layout { grid-template-columns: 1fr; gap: 2.5rem; }
+    .form-row-2 { grid-template-columns: 1fr; }
+  }
+</style>
